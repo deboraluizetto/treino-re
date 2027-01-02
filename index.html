@@ -83,9 +83,20 @@ const push={Peito:1,'Tríceps':.5,Ombro:.5},pull={Costas:1,'Bíceps':.5},bi={'B�
 // [id, nome, séries, reps, músculos]
 const P={
 A:['Peito e bíceps',[['a1','Supino reto',4,'6-10',push],['a2','Supino inclinado',3,'8-10',push],['a3','Voador',3,'10-12',{Peito:1}],['a4','Rosca Scott',3,'8-12',bi],['a5','Rosca direta com halter',3,'8-12',bi],['a6','Rosca Bayesian na polia',2,'10-15',bi]]],
-B:['Costas e tríceps',[['b1','Puxada alta',4,'8-10',pull],['b2','Remada na máquina',4,'8-10',pull],['b3','Remada baixa',3,'8-12',pull],['b4','Pulldown com corda, braços estendidos',3,'12-15',{Costas:1}],['b5','Tríceps corda',3,'10-12',tri],['b6','Tríceps francês na corda',3,'10-12',tri]]],
+B:['Costas e tríceps',[['b7','Barra fixa (ou no graviton)',3,'6-10',pull],['b1','Puxada alta, pegada um pouco aberta',3,'8-12',pull],['b8','Remada unilateral, puxando para o quadril',3,'10-12',pull],['b2','Remada na máquina',3,'8-10',pull],['b4','Pulldown com braços estendidos',3,'12-15',{Costas:1}],['b5','Tríceps corda',3,'10-12',tri],['b6','Tríceps francês na corda',3,'10-12',tri]]],
 C:['Frente da coxa e ombro',[['c1','Agachamento',4,'6-10',{'Quadríceps':1,'Glúteos':1,Posterior:.5}],['c2','Leg 45',3,'10-12',{'Quadríceps':1,'Glúteos':.5}],['c3','Extensora',3,'12-15',{'Quadríceps':1}],['c4','Desenvolvimento',4,'8-10',{Ombro:1,'Tríceps':.5}],['c5','Elevação lateral',3,'12-15',om],['c6','Abdômen',3,'12-15',{'Abdômen':1}]]],
-D:['Posterior e ombro',[['d1','RDL',4,'8-10',{Posterior:1,'Glúteos':1,Costas:.5}],['d2','Flexora',4,'10-12',{Posterior:1}],['d3','Panturrilha',4,'12-15',{Panturrilha:1}],['d4','Voador inverso',3,'12-15',{Ombro:1,Costas:.5}],['d5','Elevação lateral',3,'12-15',om],['d6','Prancha',3,'30-45 s',{'Abdômen':1}]]]};
+D:['Posterior e ombro',[['d1','RDL',4,'8-10',{Posterior:1,'Glúteos':1,Costas:.5}],['d2','Flexora',4,'10-12',{Posterior:1}],['d3','Panturrilha',4,'12-15',{Panturrilha:1}],['d4','Voador inverso',3,'12-15',{Ombro:1,Costas:.5}],['d5','Elevação lateral',4,'12-15',om],['d6','Prancha',3,'30-45 s',{'Abdômen':1}],['d7','Puxada com pegada neutra',3,'10-12',pull]]]};
+// Lista de antes da ênfase em costas: os treinos já feitos continuam aparecendo e contando como foram.
+const MUDOU='2027-01-02',ANTES={
+B:[['b1','Puxada alta',4,'8-10',pull],['b2','Remada na máquina',4,'8-10',pull],['b3','Remada baixa',3,'8-12',pull],['b4','Pulldown com corda, braços estendidos',3,'12-15',{Costas:1}],['b5','Tríceps corda',3,'10-12',tri],['b6','Tríceps francês na corda',3,'10-12',tri]],
+D:[['d1','RDL',4,'8-10',{Posterior:1,'Glúteos':1,Costas:.5}],['d2','Flexora',4,'10-12',{Posterior:1}],['d3','Panturrilha',4,'12-15',{Panturrilha:1}],['d4','Voador inverso',3,'12-15',{Ombro:1,Costas:.5}],['d5','Elevação lateral',3,'12-15',om],['d6','Prancha',3,'30-45 s',{'Abdômen':1}]]};
+function lista(t,k,x=dia){
+  const f=S.feitos[k],it=(f||{}).itens||{};
+  if(!ANTES[t]||it.b7||it.b8||it.d7)return P[t][1];
+  return it.b3||(f?f.data||k.slice(0,10):x)<MUDOU?ANTES[t]:P[t][1];
+}
+const todos=t=>[...new Set([...P[t][1],...(ANTES[t]||[])].map(e=>e[0]))];
+let montada=null;
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -189,8 +200,8 @@ function topo(){
   [...Object.keys(P),'Cardio'].forEach((k,i)=>{const b=bt(nav,i);b.className=(k==='Cardio'?cardios(dia).length:noDia(k).some(fez))?'tem':'';b.textContent=k;b.setAttribute('aria-selected',k===tab);b.onclick=()=>{tab=k;build()}});
 }
 
-function build(){
-  ses=null;
+function build(s=null){
+  ses=s;
   const end=new Date(week);end.setDate(end.getDate()+6);$('wk').textContent=br(wid())+' a '+br(iso(end));
   $('sum').hidden=tab!=='Resumo';$('day').hidden=!P[tab]&&tab!=='Dia';$('cal').hidden=tab!=='Calendário';$('cardio').hidden=tab!=='Cardio';
   const day=$('day');day.textContent='';
@@ -198,7 +209,8 @@ function build(){
   if(P[tab]){
     const h=el('div','head');h.append(el('h2','',P[tab][0]),el('small','',''));h.lastChild.id='count';day.append(h);
     const chips=el('div','pick');chips.id='ses';day.append(chips);
-    for(const [id,nome,s,reps] of P[tab][1]){
+    montada=lista(tab,curKey());
+    for(const [id,nome,s,reps] of montada){
       const c=el('article','ex');c.id='x-'+id;const top=el('div','top'),info=el('div','info');
       info.append(el('div','nm',nome),el('div','sr',s+' séries x '+reps));top.append(info);
       for(const [v,sym,lab] of [['sim','✓','Fiz'],['nao','✕','Não fiz']]){
@@ -225,8 +237,8 @@ function build(){
 function tally(){
   const z=()=>Object.fromEntries(M.map(m=>[m,0]));const gym=z(),cf=z(),left=z();let ok=0,no=0,tot=0;
   for(const d in P){const l=sessions(wid(),d);
-    for(const it of l.length?l.map(k=>S.feitos[k].itens||{}):[{}])for(const [id,,s,,mu] of P[d][1]){tot++;
-      if(it[id]==='sim'){ok++;for(const m in mu)gym[m]+=s*mu[m]}else if(it[id]==='nao')no++;else for(const m in mu)left[m]+=s*mu[m]}}
+    for(const k of l.length?l:[null]){const it=k?S.feitos[k].itens||{}:{};for(const [id,,s,,mu] of lista(d,k,soma(wid(),6))){tot++;
+      if(it[id]==='sim'){ok++;for(const m in mu)gym[m]+=s*mu[m]}else if(it[id]==='nao')no++;else for(const m in mu)left[m]+=s*mu[m]}}}
   const end=new Date(week);end.setDate(end.getDate()+6);
   const wods=Object.entries(S.crossfit).filter(([,w])=>w.data>=wid()&&w.data<=iso(end)).sort((a,b)=>a[1].data<b[1].data?-1:1);
   for(const [,w] of wods)for(const m of M)cf[m]+=Number((w.musculos||{})[m])||0;
@@ -260,7 +272,7 @@ function picker(w,day){
   const p=el('div','pick'),ab=el('button','abre','Abrir o dia '+br(day)+' ›');ab.onclick=()=>{abreDia(day);scrollTo(0,0)};p.append(ab,el('span','','Ou marque direto o que você treinou:'));
   for(const t in P){const l=sessions(w,t),mine=l.find(k=>S.feitos[k].data===day),b=el('button','',t);b.setAttribute('aria-pressed',!!mine);
     b.onclick=()=>{if(mine){if(b.textContent===t){b.textContent='Apagar '+t+'?';return}save('feitos',mine,null);return}
-      const k=l.find(k=>!S.feitos[k].data)||freeKey(w,t),it={...((S.feitos[k]||{}).itens||{})};for(const [id] of P[t][1])if(!it[id])it[id]='sim';
+      const k=l.find(k=>!S.feitos[k].data)||freeKey(w,t),it={...((S.feitos[k]||{}).itens||{})};for(const [id] of lista(t,k,day))if(!it[id])it[id]='sim';
       save('feitos',k,{itens:it,data:day})};p.append(b)}
   const cf=Object.entries(S.crossfit).find(([,v])=>v.data===day),b=el('button','','CrossFit');b.setAttribute('aria-pressed',!!cf);
   b.onclick=()=>{if(!cf){save('crossfit',day,{data:day,titulo:'CrossFit',descricao:'Sem detalhes.',musculos:{}});return}
@@ -279,17 +291,18 @@ function paint(){
   if(tab==='Cardio'){cardioTab();return}
   if(P[tab]){
     const key=curKey(),dt=$('dt');if(dt&&document.activeElement!==dt)dt.value=dia;$('muda').hidden=!S.feitos[key];
+    if(lista(tab,key)!==montada){build(ses);return}
     const chips=$('ses'),l=noDia(tab),solto=sessions(wid(),tab).filter(k=>!S.feitos[k].data);if(chips){chips.textContent='';
       if(l.length>1)l.forEach((k,i)=>{const b=el('button','',(i+1)+'ª vez no dia');b.setAttribute('aria-pressed',k===key);b.onclick=()=>{ses=k;paint()};chips.append(b)});
       if(solto.length&&!l.length&&dia<=iso(new Date())){chips.append(el('span','','Há um '+tab+' desta semana salvo sem dia.'));const b=el('button','','Foi neste dia');b.onclick=()=>save('feitos',solto[0],{itens:S.feitos[solto[0]].itens||{},data:dia});chips.append(b)}}
     const it=marks();caixa();let n=0;
-    for(const [id] of P[tab][1]){const c=$('x-'+id);if(!c)return;
+    for(const [id] of montada){const c=$('x-'+id);if(!c)return;
       c.className='ex'+(it[id]==='sim'?' ok':it[id]==='nao'?' no':'');if(it[id]==='sim')n++;
       c.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',it[id]===b.dataset.v));
       const h=(S.cargas[id]||{}).h||{},inp=$('kg-'+id);if(document.activeElement!==inp)inp.value=h[wid()]!=null?fmt(h[wid()]):'';
       const past=Object.keys(h).filter(k=>k<wid()).sort().slice(-4);
       c.querySelector('.hist').textContent=past.length?'antes: '+past.map(k=>fmt(h[k])).join(' → '):''}
-    $('count').textContent=n+' de '+P[tab][1].length+' feitos';return}
+    $('count').textContent=n+' de '+montada.length+' feitos';return}
   const t=tally(),box=$('sum');box.textContent='';
   box.append(el('h2','','Resumo da semana'),el('p','',t.ok+' feitos, '+t.no+' não feitos, '+(t.tot-t.ok-t.no)+' pendentes. CrossFit: '+t.wods.length+' treino(s).'));
   const total=M.reduce((a,m)=>a+t.gym[m]+t.cf[m],0),max=Math.max(20,...M.map(m=>t.gym[m]+t.cf[m]));
@@ -299,7 +312,7 @@ function paint(){
   box.append(el('h2','','O que ajustar'));
   let any=false;
   for(const m of M){const proj=t.gym[m]+t.cf[m]+t.left[m];
-    if(proj>20){any=true;const opts=[];for(const d in P){const l=sessions(wid(),d),it=l.length?S.feitos[l[l.length-1]].itens||{}:{};for(const [id,nome,,,mu] of P[d][1])if(!it[id]&&mu[m]===1)opts.push(nome+' ('+d+')')}
+    if(proj>20){any=true;const opts=[];for(const d in P){const l=sessions(wid(),d),it=l.length?S.feitos[l[l.length-1]].itens||{}:{};for(const [id,nome,,,mu] of lista(d,l[l.length-1],soma(wid(),6)))if(!it[id]&&mu[m]===1)opts.push(nome+' ('+d+')')}
       box.append(el('div','box alert',m+': '+fmt(proj)+' séries previstas, acima de 20. '+(opts.length?'Dá para aliviar em '+opts[opts.length-1]+'.':'Pegue leve no próximo CrossFit.')))}
     else if(proj<8){any=true;box.append(el('div','box',m+': '+fmt(proj)+' séries previstas, pouco para a semana.'))}}
   if(!any)box.append(el('div','box','Semana equilibrada até aqui.'));
@@ -320,7 +333,7 @@ const muda=n=>{const x=soma(dia,n);if(tab==='Resumo'){vaiPara(x);build()}else ab
 $('prev').onclick=()=>muda(-7);
 $('next').onclick=()=>muda(7);
 // ---- Acréscimos para funcionar como aplicativo ----
-const K='treino-re',IDS=Object.values(P).flatMap(d=>d[1].map(e=>e[0])),hoje=()=>iso(new Date());
+const K='treino-re',IDS=Object.keys(P).flatMap(todos),hoje=()=>iso(new Date());
 const dataOk=x=>typeof x==='string'&&/^20\d\d-\d\d-\d\d$/.test(x)&&!isNaN(new Date(x+'T12:00'))&&iso(new Date(x+'T12:00'))===x;
 const semanaDe=x=>iso(monday(new Date(x+'T12:00')));
 const vazio=()=>({feitos:{},cargas:{},crossfit:{},cardio:{}});
@@ -328,7 +341,7 @@ const musculos=m=>{const o={};for(const k of M){const n=Number((m||{})[k]);if(n>
 function confere(b){
   const o=vazio();
   for(const k in b.feitos||{}){const m=/^(\d{4}-\d\d-\d\d)_([^_]+)(_\d+)?$/.exec(k),f=b.feitos[k]||{};if(!m||!dataOk(m[1])||!P[m[2]])continue;
-    const it={};for(const [id] of P[m[2]][1])if(['sim','nao'].includes((f.itens||{})[id]))it[id]=f.itens[id];o.feitos[k]={itens:it,data:dataOk(f.data)?f.data:''}}
+    const it={};for(const id of todos(m[2]))if(['sim','nao'].includes((f.itens||{})[id]))it[id]=f.itens[id];o.feitos[k]={itens:it,data:dataOk(f.data)?f.data:''}}
   for(const id of IDS){const h={},v=((b.cargas||{})[id]||{}).h||{};for(const w in v)if(dataOk(w)&&typeof v[w]==='number'&&v[w]>=0)h[w]=v[w];if(Object.keys(h).length)o.cargas[id]={h}}
   for(const x in b.cardio||{}){const n=Math.round(Number((b.cardio[x]||{}).min)),m=/^(\d{4}-\d\d-\d\d)(_\d+)?$/.exec(x);if(!m||!dataOk(m[1])||!(n>0))continue;
     const c=o.cardio[x]={data:m[1],min:n},t=b.cardio[x].tipo;if(Object.hasOwn(TC,t)){c.tipo=t;const u=TC[t],q=Number(b.cardio[x][u]);if(u&&q>0&&q<=500)c[u]=q}}
